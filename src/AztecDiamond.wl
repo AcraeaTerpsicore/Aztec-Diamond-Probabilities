@@ -11,6 +11,8 @@ PlacementProbabilityKnown::usage = "PlacementProbabilityKnown[l,m,n] returns the
 PlacementProbability::usage = "PlacementProbability[l,m,n] attempts to return a probability using center formulas and the stored rational functions; returns Missing[..] when the position is outside the current catalogue.";
 CentralSquareHoleTilings::usage = "CentralSquareHoleTilings[n] gives the exact number of domino tilings of an Aztec diamond of size n with a central 2x2 hole for n=4p or n=4p+1.";
 KnownRationalFunctions::usage = "Association containing rational functions f_{l,m,alpha}(p) harvested from the paper.";
+ComputedRationalFunctions::usage = "Association storing rational functions f_{l,m,alpha}(p) computed on demand via recursion.";
+PlacementRationalFunction::usage = "PlacementRationalFunction[l,m,n] computes and returns a pure function of p for f_{l,m,alpha}(p) using the recursive scheme from Section 2 of the paper.";
 
 Begin["`Private`"];
 
@@ -60,6 +62,7 @@ KnownRationalFunctions = <|
       ((1 + p) (2 + p) (3 + p) (-5 + 2 p) (-3 + 2 p) (-1 + 2 p))
   ]
 |>;
+ComputedRationalFunctions = <||>;
 
 PlacementProbabilityCenter[n_Integer?Positive] := Module[
   {alpha = Mod[n, 4], p},
@@ -71,14 +74,105 @@ PlacementProbabilityCenter[n_Integer?Positive] := Module[
   ]
 ];
 
+stepMinusOne[alpha_Integer] := If[alpha == 0, {-1, 3}, {0, alpha - 1}];
+stepPlusOne[alpha_Integer] := If[alpha == 3, {1, 0}, {0, alpha + 1}];
+
+CreationRateFunction[l_Integer, m_Integer, alpha_Integer] :=
+  CreationRateFunction[l, m, alpha] = Function[
+    {p},
+    Simplify[
+      CreationRate[l, m, 4 p + Mod[alpha, 4]],
+      Assumptions -> p >= 1 && Element[p, Integers]
+    ]
+  ];
+
+PlacementProbabilityRecursive[l_Integer, m_Integer, alpha_Integer] :=
+  PlacementProbabilityRecursive[l, m, alpha] = Module[
+    {lpos = Abs[l], a = Mod[alpha, 4], key, parityOK, baseF, shift, a1,
+     probPrev, probNext, crTerm, probWest, probNorth, probSouth},
+    key = {lpos, m, a};
+    (* parity: left square black iff l+m ≡ a+1 mod 2 *)
+    parityOK = EvenQ[lpos + m - (a + 1)];
+    If[! parityOK, Return[Function[{p}, 0]]];
+
+    (* base at the origin *)
+    If[lpos == 0 && m == 0,
+      Return[
+        Switch[a,
+          1, Function[{p}, 1/4 + UniversalFactor[p, a]*2],
+          3, Function[{p}, 1/4],
+          _, Function[{p}, 0]
+        ]
+      ]
+    ];
+
+    (* short-circuit with known or computed rational functions *)
+    With[{fKnown = Lookup[Join[KnownRationalFunctions, ComputedRationalFunctions], Key[key], Missing["Unknown"]]},
+      If[! MatchQ[fKnown, Missing[__]],
+        Return[Function[{p}, 1/4 + UniversalFactor[p, a] fKnown[p]]]
+      ];
+    ];
+
+    Which[
+      m > 0,
+        {shift, a1} = stepMinusOne[a];
+        probPrev = PlacementProbabilityRecursive[lpos, m - 1, a1];
+        crTerm = CreationRateFunction[lpos, m, a];
+        Function[{p},
+          Simplify[
+            probPrev[p + shift] + crTerm[p]/2,
+            Assumptions -> p >= 1 && Element[p, Integers]
+          ]
+        ],
+      m < 0,
+        {shift, a1} = stepPlusOne[a];
+        probNext = PlacementProbabilityRecursive[lpos, m + 1, a1];
+        crTerm = CreationRateFunction[lpos, m + 1, a1];
+        Function[{p},
+          Simplify[
+            probNext[p + shift] - crTerm[p + shift]/2,
+            Assumptions -> p >= 1 && Element[p, Integers]
+          ]
+        ],
+      True,
+        (* m == 0 and l > 0: use orientation identity *)
+        probWest = PlacementProbabilityRecursive[lpos - 1, -1, a];
+        probNorth = PlacementProbabilityRecursive[1, lpos - 1, a];
+        probSouth = PlacementProbabilityRecursive[0, -lpos, a];
+        Function[{p},
+          Simplify[
+            1 - probWest[p] - probNorth[p] - probSouth[p],
+            Assumptions -> p >= 1 && Element[p, Integers]
+          ]
+        ]
+    ]
+  ];
+
+PlacementRationalFunction[l_Integer, m_Integer, n_Integer?Positive] := Module[
+  {a = Mod[n, 4], key, probFunc, f},
+  If[OddQ[l + m - (a + 1)], Return[Missing["ParityMismatch"]]];
+  probFunc = PlacementProbabilityRecursive[l, m, a];
+  f = Function[{p},
+    Simplify[
+      (probFunc[p] - 1/4)/UniversalFactor[p, a],
+      Assumptions -> p >= 1 && Element[p, Integers]
+    ]
+  ];
+  key = {Abs[l], m, a};
+  ComputedRationalFunctions = Append[ComputedRationalFunctions, key -> f];
+  f
+];
+
 PlacementProbabilityKnown[l_Integer, m_Integer, n_Integer?Positive] := Module[
   {alpha = Mod[n, 4], p, f, key},
   If[OddQ[l + m - (Mod[n, 4] + 1)], Return[0]];
   p = (n - alpha)/4;
   If[! IntegerQ[p] || p < 0, Return[Missing["InvalidSize", "Size n does not fit 4p+alpha with p>=0."]]];
-  key = {l, m, alpha};
-  f = Lookup[KnownRationalFunctions, Key[key], Missing["Unknown"]];
-  If[MatchQ[f, Missing[__]], Return[Missing["UnknownPlacement", "No stored rational function for this location."]]];
+  key = {Abs[l], m, alpha};
+  f = Lookup[Join[KnownRationalFunctions, ComputedRationalFunctions], Key[key], Missing["Unknown"]];
+  If[MatchQ[f, Missing[__]],
+    f = PlacementRationalFunction[l, m, n];
+  ];
   1/4 + UniversalFactor[p, alpha] f[p]
 ];
 
@@ -88,12 +182,7 @@ PlacementProbability[l_Integer, m_Integer, n_Integer?Positive] := Module[
   Which[
     l == 0 && m == 0, PlacementProbabilityCenter[n],
     True,
-    Module[{known = PlacementProbabilityKnown[l, m, n]},
-      If[MatchQ[known, Missing[__]],
-        known,
-        known
-      ]
-    ]
+    PlacementProbabilityKnown[l, m, n]
   ]
 ];
 
