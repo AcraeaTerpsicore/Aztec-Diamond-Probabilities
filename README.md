@@ -39,5 +39,5 @@ SquareHoleTilings[0, 0, 5]             (* 6400 *)
 - Running commands from `wolframscript` is easiest via the Windows path `/mnt/d/Software/Wolfram Research/Mathematica/14.0/wolframscript.exe` from WSL as shown above.
 
 ## Future Extensions
-- Implement the general $2\times 2$ hole enumeration at arbitrary $(l,m)$ using the $g_{l,m,\alpha}(p)$ and $h_{l,m,\alpha}(p)$ structure from Corollary 6.1, sourcing placement probabilities from the expanded catalogue. *Status: done (see `SquareHoleRationalFunctions` and `SquareHoleTilings`).*
 - Provide the asymptotic limit map $\mathcal{P}(x,y)$ from Theorem 7.1 for direct evaluation on normalised coordinates. *Status: not started.*
+- Expose the creation-rate factorisation $g_{l,m,\alpha}(p)$ (the homogeneous analogue of the $f_{l,m,\alpha}(p)$ recursion) as a standalone helper for analysing net creation rates. *Status: not started.*
