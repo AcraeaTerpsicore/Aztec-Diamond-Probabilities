@@ -9,5 +9,11 @@ Commands executed with `/mnt/d/Software/Wolfram Research/Mathematica/14.0/wolfra
 - `<< "src/AztecDiamond.wl"; AztecDiamond\`CreationRate[0,1,2]` → `1/2`
 - `<< "src/AztecDiamond.wl"; AztecDiamond\`PlacementProbability[2,2,9]` → `93/256`
 - `<< "src/AztecDiamond.wl"; AztecDiamond\`PlacementRationalFunction[2,2,9][2]` → `58/9`
+- `<< "src/AztecDiamond.wl"; AztecDiamond\`SquareHoleTilings[0,0,5]` → `6400`
+- `<< "src/AztecDiamond.wl"; assoc = AztecDiamond\`SquareHoleRationalFunctions[0,0,5]; {assoc["g"][1], assoc["h"][1]}` → `{8, 8}`
+- `<< "src/AztecDiamond.wl"; assoc = AztecDiamond\`SquareHoleRationalFunctions[0,0,4]; {assoc["g"][1], assoc["h"][1]}` → `{4, 2}`
+- `<< "src/AztecDiamond.wl"; AztecDiamond\`SquareHoleTilings[0,0,4]` → `200`
+- `<< "src/AztecDiamond.wl"; AztecDiamond\`SquareHoleTilings[1,0,6]` → `327680`
+- `<< "src/AztecDiamond.wl"; AztecDiamond\`SquareHoleTilings[2,2,9]` → `5492189429760`
 
-All commands returned exact rational outputs; the last two demonstrate on-demand recursion for a non-catalog position.
+All commands returned exact rational outputs; the `SquareHole*` checks exercise the new $g/h$-based hole enumeration, with the $(2,2,9)$ case relying on on-demand recursive catalogue generation.

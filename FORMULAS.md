@@ -28,7 +28,19 @@
   - $f_{4,-3,0}(p)=\dfrac{1-3p-6p^2}{(1+p)(-1+2p)}$  
   - $f_{7,6,0}(p)=\dfrac{-90 + 441 p + 756 p^2 - 497 p^3 - 462 p^4 + 84 p^5 + 56 p^6}{(1 + p) (2 + p) (3 + p) (-5 + 2 p) (-3 + 2 p) (-1 + 2 p)}$
 
+- **General $2\times 2$ square hole tilings** (Corollary 6.1): for $n=4p+\alpha$ the number of tilings with a hole centred at $(l,m)$ is
+  \[
+    2^{(4p+\alpha+1)(4p+\alpha)/2}\left(\frac18 + 2^{-4p-\alpha-2}\binom{2p-1}{p}^2 g_{l,m,\alpha}(p) + 2^{-8p-2\alpha}\binom{2p-1}{p}^4 h_{l,m,\alpha}(p)\right),
+  \]
+  where
+  \[
+  g_{l,m,\alpha}(p)=f_{l,m,\alpha}(p)+f_{-l,-m,\alpha}(p)+f_{-m,l,\alpha}(p)+f_{m,-l,\alpha}(p)
+  \]
+  and
+  \[
+  h_{l,m,\alpha}(p)=f_{l,m,\alpha}(p)f_{-l,-m,\alpha}(p)+f_{-m,l,\alpha}(p)f_{m,-l,\alpha}(p).
+  \]
+
 - **Central $2\times 2$ square hole counts** (Corollary 6.3):
   - For size $4p$: $2^{2p(4p+1)}\left(\dfrac18 + 2^{-4p}\binom{2p-1}{p}^2 + 2^{-8p+1}\binom{2p-1}{p}^4\right)$
   - For size $4p+1$: $2^{(2p+1)(4p+1)}\left(\dfrac18 + 2^{-4p}\binom{2p-1}{p}^2 + 2^{-8p+1}\binom{2p-1}{p}^4\right)$
-

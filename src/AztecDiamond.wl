@@ -9,6 +9,8 @@ UniversalFactor::usage = "UniversalFactor[p,alpha] evaluates 2^(-4 p - alpha) Bi
 PlacementProbabilityCenter::usage = "PlacementProbabilityCenter[n] returns the closed-form probability for a horizontal domino centered at the origin in a size-n Aztec diamond when known.";
 PlacementProbabilityKnown::usage = "PlacementProbabilityKnown[l,m,n] returns the placement probability using the precomputed rational functions f_{l,m,alpha}(p) from the paper when available.";
 PlacementProbability::usage = "PlacementProbability[l,m,n] attempts to return a probability using center formulas and the stored rational functions; returns Missing[..] when the position is outside the current catalogue.";
+SquareHoleRationalFunctions::usage = "SquareHoleRationalFunctions[l,m,n] returns an association with g_{l,m,alpha}(p) and h_{l,m,alpha}(p) as pure functions when n=4p+alpha.";
+SquareHoleTilings::usage = "SquareHoleTilings[l,m,n] counts domino tilings of the size-n Aztec diamond with a 2x2 square hole centred at (l,m) using the g/h structure from Corollary 6.1.";
 CentralSquareHoleTilings::usage = "CentralSquareHoleTilings[n] gives the exact number of domino tilings of an Aztec diamond of size n with a central 2x2 hole for n=4p or n=4p+1.";
 KnownRationalFunctions::usage = "Association containing rational functions f_{l,m,alpha}(p) harvested from the paper.";
 ComputedRationalFunctions::usage = "Association storing rational functions f_{l,m,alpha}(p) computed on demand via recursion.";
@@ -23,6 +25,8 @@ ClearAll[
   PlacementProbabilityCenter,
   PlacementProbabilityKnown,
   PlacementProbability,
+  SquareHoleRationalFunctions,
+  SquareHoleTilings,
   CentralSquareHoleTilings,
   KnownRationalFunctions
 ];
@@ -184,6 +188,50 @@ PlacementProbability[l_Integer, m_Integer, n_Integer?Positive] := Module[
     True,
     PlacementProbabilityKnown[l, m, n]
   ]
+];
+
+SquareHoleRationalFunctions[l_Integer, m_Integer, n_Integer?Positive] :=
+  SquareHoleRationalFunctions[l, m, n] = Module[
+    {alpha = Mod[n, 4], p = (n - Mod[n, 4])/4, parityOK, fList, missing, pVar = Unique["p"]},
+    If[! IntegerQ[p] || p < 0,
+      Return[Missing["InvalidSize", "Size n does not fit 4p+alpha with p>=0."]]
+    ];
+    If[l == 0 && m == 0 && MemberQ[{0, 1}, alpha],
+      Return[<|"g" -> Function[{pVar}, If[alpha == 0, 4, 8]], "h" -> Function[{pVar}, If[alpha == 0, 2, 8]]|>]
+    ];
+    parityOK = EvenQ[l + m - (alpha + 1)];
+    If[! parityOK,
+      Return[Missing["ParityMismatch", "Requires l+m == alpha+1 (mod 2) for the hole centre in size n=4p+alpha."]]
+    ];
+    (* g and h follow Corollary 6.1: sum and pairwise products of the four rotated f_{l,m,alpha}(p). *)
+    fList = PlacementRationalFunction @@@ {{l, m, n}, {-l, -m, n}, {-m, l, n}, {m, -l, n}};
+    missing = SelectFirst[fList, MatchQ[#, Missing[__]] &, None];
+    If[missing =!= None, Return[missing]];
+    <|
+      "g" -> Function[{pVar},
+        Simplify[
+          Total[Through[fList[pVar]]],
+          Assumptions -> pVar >= 0 && Element[pVar, Integers]
+        ]
+      ],
+      "h" -> Function[{pVar},
+        Simplify[
+          fList[[1]][pVar] fList[[2]][pVar] + fList[[3]][pVar] fList[[4]][pVar],
+          Assumptions -> pVar >= 0 && Element[pVar, Integers]
+        ]
+      ]
+    |>
+  ];
+
+SquareHoleTilings[l_Integer, m_Integer, n_Integer?Positive] := Module[
+  {alpha = Mod[n, 4], p = (n - Mod[n, 4])/4, gh, uf},
+  If[! IntegerQ[p] || p < 0, Return[Missing["InvalidSize", "Size n does not fit 4p+alpha with p>=0."]]];
+  If[l == 0 && m == 0 && MemberQ[{0, 1}, alpha], Return[CentralSquareHoleTilings[n]]];
+  gh = SquareHoleRationalFunctions[l, m, n];
+  If[MatchQ[gh, Missing[__]], Return[gh]];
+  uf = UniversalFactor[p, alpha];
+  2^((n + 1) n/2)*
+    (1/8 + uf/4*gh["g"][p] + uf^2*gh["h"][p])
 ];
 
 CentralSquareHoleTilings[n_Integer?Positive] := Module[
